@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        :root {
+            --primary: #2c3e50; --accent: #d9534f; --bg: #fdfcfb;
+            --lab-blue: #1a2a3a; --gold: #d4af37; --fourth-blue: #3498db;
+            --muted: #95a5a6;
+        }
+        .app-container {
+            width: 100%; max-width: 900px; background: var(--bg);
+            border: 1px solid #e0e0e0; border-radius: 8px; padding: 25px;
+            font-family: 'Georgia', serif; display: flex; flex-direction: column;
+            gap: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); margin: 15px auto;
+            user-select: none; position: relative;
+        }
+        .header {
+            display: grid; grid-template-columns: 1fr 140px 1fr; align-items: center;
+            border-bottom: 1px solid #eee; padding-bottom: 15px;
+        }
+        #recognition { color: var(--primary); font-weight: bold; font-size: 1.1rem; }
+        .ratio-readout { text-align: right; font-size: 1.1rem; color: var(--accent); font-style: italic; }
+        .fraction-lens { text-align: center; font-weight: bold; color: var(--accent); font-size: 1.4rem; }
+        .fraction-sub { font-size: 0.55rem; color: var(--muted); text-transform: uppercase; font-weight: normal; }
+
+        .lane-wrapper { display: flex; align-items: center; gap: 10px; position: relative; }
+        .peg-ctrls { display: flex; flex-direction: column; align-items: center; color: var(--muted); font-size: 0.9rem; }
+        .peg-btn { cursor: pointer; padding: 2px; transition: color 0.2s; }
+        .peg-btn:hover { color: var(--accent); }
+
+        .lane { flex-grow: 1; position: relative; height: 95px; background: #fcfcfc; border-bottom: 1px solid #eee; cursor: crosshair; display: flex; align-items: center; }
+        .string { position: absolute; width: 100%; height: 2px; background: #444; z-index: 1; }
+        
+        .node { position: absolute; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; z-index: 5; cursor: pointer; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid white; transition: 0.2s; }
+        .node:hover .dot { transform: scale(1.5); filter: brightness(1.2); }
+        .label { font-size: 0.55rem; font-weight: bold; position: absolute; top: -32px; color: var(--muted); pointer-events: none; }
+        .blue { background: var(--fourth-blue); }
+        .gold { background: var(--gold); }
+
+        #freqTooltip {
+            position: fixed; pointer-events: none; background: var(--lab-blue); color: white;
+            padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-family: monospace;
+            z-index: 1000; display: none; transform: translate(-50%, -120%);
+        }
+
+        .bridge { position: absolute; width: 3px; height: 105px; background: var(--accent); z-index: 10; pointer-events: none; }
+        .ctrls {
+            position: absolute; top: -78px; transform: translateX(-50%);
+            display: flex; flex-direction: column; align-items: center;
+            background: white; padding: 4px 10px; border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1); border: 1px solid #f0f0f0; z-index: 20;
+        }
+        .hz-val { font-size: 0.8rem; font-weight: bold; min-width: 90px; text-align: center; font-family: monospace; }
+        
+        .base-input {
+            width: 75px; background: transparent; border: 1px solid #ddd;
+            font-family: monospace; font-size: 0.75rem; text-align: right;
+            color: var(--primary); padding: 2px 4px; border-radius: 4px;
+        }
+
+        .mersenne-lab {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 15px;
+            background: #fdfaf3; border: 1px solid #e0d5b0; border-radius: 6px;
+            padding: 12px; margin: 5px 0;
+        }
+        .m-title { font-size: 0.65rem; font-weight: bold; color: var(--gold); text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #eee; padding-bottom: 4px; }
+        .m-title.right { text-align: right; }
+        
+        .m-row { display: flex; flex-direction: column; gap: 4px; }
+        .m-row label { font-size: 0.65rem; font-weight: bold; display: flex; justify-content: space-between; }
+        .slider-box { display: flex; align-items: center; gap: 8px; }
+        .step-btn { cursor: pointer; font-size: 0.7rem; color: var(--muted); border: 1px solid #ddd; padding: 0 4px; border-radius: 3px; background: white; }
+        .step-btn:hover { background: var(--primary); color: white; }
+
+        input[type=range] { accent-color: var(--gold); height: 4px; cursor: pointer; flex-grow: 1; }
+
+        .footer { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        select { width: 100%; padding: 8px; font-family: 'Georgia', serif; font-weight: bold; border: 1px solid var(--primary); }
+        button { padding: 8px; cursor: pointer; border: 1px solid var(--primary); background: transparent; font-size: 0.65rem; text-transform: uppercase; font-weight: bold; transition: 0.2s; }
+        button:hover { background: var(--primary); color: white; }
+        .play-btn-small { padding: 2px 8px; font-size: 0.6rem; margin-left: 5px; }
+
+        .visualizer { background: var(--lab-blue); border-radius: 4px; height: 140px; position: relative; }
+        canvas { width: 100%; height: 100%; display: block; }
+        #seikilosQuote { font-size: 0.85rem; color: var(--gold); font-style: italic; display: none; }
+    </style>
+</head>
+<body>
+
+<div id="freqTooltip">0 Hz</div>
+
+<div class="app-container">
+    <div class="header">
+        <div>
+            <div id="recognition">The Genesis Lab</div>
+            <div id="seikilosQuote">"While you live, shine..."</div>
+        </div>
+        <div class="fraction-lens">
+            <div class="fraction-sub">Common Language</div>
+            <span id="headerFraction">---</span>
+        </div>
+        <div class="ratio-readout" id="ratioRes">Ratio: 1.0</div>
+    </div>
+
+    <div style="font-size:0.7rem; color:var(--muted); text-transform:uppercase; display:flex; justify-content:space-between; align-items: center;">
+        <span>String A</span>
+        <div>Fundamental: <input type="number" step="0.0001" class="base-input" id="inpBaseA" value="146.6666" onchange="updateMasterFreq()"> Hz <button class="play-btn-small" onclick="playPressed(fA)">Play A</button></div>
+    </div>
+    <div class="lane-wrapper">
+        <div class="peg-ctrls">
+            <span class="peg-btn" onclick="move('A', -5)">▲</span>
+            <span style="font-size:0.5rem">TUNE</span>
+            <span class="peg-btn" onclick="move('A', 5)">▼</span>
+        </div>
+        <div class="lane" id="laneA" onmousedown="drag(event, 'A')">
+            <div class="string"></div>
+            <div id="nodesA"></div>
+            <div class="bridge" id="brA"></div>
+            <div class="ctrls" id="uiA">
+                <div class="hz-val" id="hzA">---</div>
+                <div style="font-size:0.6rem; color:#999" id="lenA">L: 1.0</div>
+            </div>
+        </div>
+    </div>
+
+    <div style="font-size:0.7rem; color:var(--muted); text-transform:uppercase; display:flex; justify-content:space-between; align-items: center;">
+        <span>String B</span>
+        <div>Fundamental: <input type="number" step="0.0001" class="base-input" id="inpBaseB" value="146.6666" onchange="updateMasterFreq()"> Hz <button class="play-btn-small" onclick="playPressed(fB)">Play B</button></div>
+    </div>
+    <div class="lane-wrapper">
+        <div class="peg-ctrls">
+            <span class="peg-btn" onclick="move('B', -5)">▲</span>
+            <span style="font-size:0.5rem">TUNE</span>
+            <span class="peg-btn" onclick="move('B', 5)">▼</span>
+        </div>
+        <div class="lane" id="laneB" onmousedown="drag(event, 'B')">
+            <div class="string"></div>
+            <div id="nodesB"></div>
+            <div class="bridge" id="brB"></div>
+            <div class="ctrls" id="uiB">
+                <div class="hz-val" id="hzB">---</div>
+                <div style="font-size:0.6rem; color:#999" id="lenB">L: 1.0</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mersenne-lab">
+        <div class="m-title">Mersenne: String A Physics</div>
+        <div class="m-title right">Mersenne: String B Physics</div>
+        
+        <div class="m-row">
+            <label><span>Tension (T)</span> <span id="vTA">100%</span></label>
+            <div class="slider-box">
+                <span class="step-btn" onclick="stepSlider('sTA', -1)">◀</span>
+                <input type="range" id="sTA" min="25" max="225" value="100" oninput="applyPhysics()">
+                <span class="step-btn" onclick="stepSlider('sTA', 1)">▶</span>
+            </div>
+            <label><span>Mass (μ)</span> <span id="vMA">1.0</span></label>
+            <div class="slider-box">
+                <span class="step-btn" onclick="stepSlider('sMA', -1)">◀</span>
+                <input type="range" id="sMA" min="50" max="200" value="100" oninput="applyPhysics()">
+                <span class="step-btn" onclick="stepSlider('sMA', 1)">▶</span>
+            </div>
+        </div>
+
+        <div class="m-row">
+            <label><span>Tension (T)</span> <span id="vTB">100%</span></label>
+            <div class="slider-box">
+                <span class="step-btn" onclick="stepSlider('sTB', -1)">◀</span>
+                <input type="range" id="sTB" min="25" max="225" value="100" oninput="applyPhysics()">
+                <span class="step-btn" onclick="stepSlider('sTB', 1)">▶</span>
+            </div>
+            <label><span>Mass (μ)</span> <span id="vMB">1.0</span></label>
+            <div class="slider-box">
+                <span class="step-btn" onclick="stepSlider('sMB', -1)">◀</span>
+                <input type="range" id="sMB" min="50" max="200" value="100" oninput="applyPhysics()">
+                <span class="step-btn" onclick="stepSlider('sMB', 1)">▶</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <div>
+            <select id="intSelect" onchange="refresh()">
+                <option value="0">--- FREE GEOMETRY ---</option>
+                <option value="2" data-frac="2/1">Octave (2/1)</option>
+                <option value="1.5" data-frac="3/2">Fifth (3/2)</option>
+                <option value="1.3333333333" data-frac="4/3">Fourth (4/3)</option>
+                <option value="1.125" data-frac="9/8" selected>Tone (9/8)</option>
+            </select>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:5px; margin-top:10px;">
+                <button onclick="rst('A')">Reset A</button><button onclick="rst('B')">Reset B</button>
+                <button style="grid-column:span 2; background:var(--lab-blue); color:white;" id="hold">Consonance Check</button>
+            </div>
+        </div>
+        <div class="visualizer"><canvas id="canvas"></canvas></div>
+    </div>
+</div>
+
+<script>
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let masterBaseA = 146.6666, masterBaseB = 146.6666;
+    let openA = masterBaseA, openB = masterBaseB;
+    let pA = 1.0, pB = 1.0, fA = openA, fB = openB, dragging = null, isLocked = false;
+    const tt = document.getElementById('freqTooltip');
+
+    const NODE_DATA = [
+        {pos: 1/9, label: '1/9', h: 9}, {pos: 1/8, label: '1/8', h: 8},
+        {pos: 1/7, label: '1/7', h: 7}, {pos: 1/6, label: '1/6', h: 6},
+        {pos: 1/5, label: '1/5', h: 5}, {pos: 1/4, label: '1/4', h: 4},
+        {pos: 1/3, label: '1/3', h: 3}, {pos: 1/2, label: '1/2', h: 2},
+        {pos: 2/3, label: '2/3', h: 3}, {pos: 3/4, label: '3/4', h: 4},
+        {pos: 4/5, label: '4/5', h: 5}, {pos: 5/6, label: '5/6', h: 6},
+        {pos: 6/7, label: '6/7', h: 7}, {pos: 7/8, label: '7/8', h: 8},
+        {pos: 8/9, label: '8/9', h: 9}, {pos: 1.0, label: '1/1', h: 1}
+    ];
+
+    function updateMasterFreq() {
+        masterBaseA = parseFloat(document.getElementById('inpBaseA').value) || 146.6666;
+        masterBaseB = parseFloat(document.getElementById('inpBaseB').value) || 146.6666;
+        applyPhysics();
+    }
+
+    function stepSlider(id, dir) {
+        const s = document.getElementById(id);
+        s.value = parseInt(s.value) + dir;
+        applyPhysics();
+    }
+
+    function createNodes() {
+        ['A', 'B'].forEach(id => {
+            const container = document.getElementById(`nodes${id}`);
+            container.innerHTML = '';
+            NODE_DATA.forEach(node => {
+                const div = document.createElement('div');
+                div.className = 'node';
+                div.style.left = (node.pos * 100) + '%';
+                const colorClass = [2,4,6,8].includes(node.h) ? 'blue' : 'gold';
+                const currentOpen = (id === 'A' ? openA : openB);
+                const harmonicFreq = currentOpen * node.h;
+
+                div.onmouseenter = () => {
+                    playHarmonic(harmonicFreq);
+                    tt.style.display = 'block';
+                    tt.innerText = "Harmonic: " + harmonicFreq.toFixed(2) + " Hz";
+                };
+                div.onmousemove = (e) => {
+                    tt.style.left = e.clientX + 'px';
+                    tt.style.top = e.clientY + 'px';
+                };
+                div.onmouseleave = () => tt.style.display = 'none';
+                div.innerHTML = `<div class="label">${node.label}</div><div class="dot ${colorClass}"></div>`;
+                container.appendChild(div);
+            });
+        });
+    }
+
+    function applyPhysics() {
+        const tA = document.getElementById('sTA').value/100, mA = document.getElementById('sMA').value/100;
+        const tB = document.getElementById('sTB').value/100, mB = document.getElementById('sMB').value/100;
+        
+        openA = masterBaseA * (Math.sqrt(tA) / Math.sqrt(mA));
+        openB = masterBaseB * (Math.sqrt(tB) / Math.sqrt(mB));
+
+        document.getElementById('vTA').innerText = Math.round(tA*100)+"%";
+        document.getElementById('vMA').innerText = mA.toFixed(1);
+        document.getElementById('vTB').innerText = Math.round(tB*100)+"%";
+        document.getElementById('vMB').innerText = mB.toFixed(1);
+        
+        createNodes();
+        refresh();
+    }
+
+    function refresh() {
+        const sel = document.getElementById('intSelect');
+        document.getElementById('headerFraction').innerText = sel.options[sel.selectedIndex].getAttribute('data-frac') || "Free";
+        
+        fA = openA / pA; fB = openB / pB;
+        
+        document.getElementById('brA').style.left = document.getElementById('uiA').style.left = (pA*100)+'%';
+        document.getElementById('brB').style.left = document.getElementById('uiB').style.left = (pB*100)+'%';
+        
+        document.getElementById('hzA').innerText = fA.toFixed(2) + " Hz";
+        document.getElementById('hzB').innerText = fB.toFixed(2) + " Hz";
+        document.getElementById('lenA').innerText = "L: " + pA.toFixed(4);
+        document.getElementById('lenB').innerText = "L: " + pB.toFixed(4);
+        
+        let ratio = fB / fA;
+        document.getElementById('ratioRes').innerText = "Ratio: " + ratio.toFixed(5);
+        
+        isLocked = [1.0, 1.125, 1.33333, 1.5, 2.0].some(v => Math.abs(ratio - v) < 0.001);
+        document.getElementById('recognition').innerText = isLocked ? "⭐ Consonant Bond" : "The Genesis Lab";
+        document.getElementById('seikilosQuote').style.display = (Math.abs(ratio-1.5)<0.001) ? "block" : "none";
+    }
+
+    function playHarmonic(f) {
+        if(audioCtx.state === 'suspended') audioCtx.resume();
+        const g = audioCtx.createGain(); g.connect(audioCtx.destination);
+        [1, 2, 3].forEach((h, i) => {
+            const o = audioCtx.createOscillator(); o.frequency.value = f * h;
+            const og = audioCtx.createGain(); og.gain.value = 0.05 / (i+1);
+            o.connect(og); og.connect(g); o.start();
+            og.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.5);
+            o.stop(audioCtx.currentTime + 0.6);
+        });
+    }
+
+    function playPressed(f) {
+        if(audioCtx.state === 'suspended') audioCtx.resume();
+        const g = audioCtx.createGain(); g.connect(audioCtx.destination);
+        const o = audioCtx.createOscillator(); 
+        o.type = 'triangle';
+        o.frequency.value = f;
+        const og = audioCtx.createGain(); og.gain.value = 0.1;
+        o.connect(og); og.connect(g); o.start();
+        og.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.6);
+        o.stop(audioCtx.currentTime + 0.7);
+    }
+
+    function drag(e, s) {
+        dragging = s; const rect = document.getElementById(`lane${s}`).getBoundingClientRect();
+        const update = (ev) => {
+            let val = (ev.clientX - rect.left) / rect.width;
+            val = Math.max(0.1, Math.min(1, val));
+            if(dragging === 'A') { pA = val; playPressed(openA/pA); } 
+            else { pB = val; playPressed(openB/pB); } 
+            refresh();
+        };
+        update(e); window.onmousemove = update;
+        window.onmouseup = () => { window.onmousemove = null; dragging = null; };
+    }
+
+    function move(s, d) {
+        if(s === 'A') { pA = Math.max(0.1, Math.min(1, pA + d*0.0005)); playPressed(openA/pA); }
+        else { pB = Math.max(0.1, Math.min(1, pB + d*0.0005)); playPressed(openB/pB); }
+        refresh();
+    }
+
+    function rst(s) { if(s === 'A') pA = 1.0; else pB = 1.0; refresh(); }
+
+    document.getElementById('hold').onmousedown = () => {
+        const g = audioCtx.createGain(); g.gain.value = 0.1; g.connect(audioCtx.destination);
+        const oscs = [fA, fB].map(f => {
+            const o = audioCtx.createOscillator(); o.frequency.value = f;
+            o.connect(g); o.start(); return o;
+        });
+        window.addEventListener('mouseup', () => oscs.forEach(o => o.stop()), {once:true});
+    };
+
+    const canvas = document.getElementById('canvas'); const cx = canvas.getContext('2d');
+    function draw() {
+        cx.clearRect(0,0,canvas.width,canvas.height);
+        cx.lineWidth = 2;
+        cx.strokeStyle = 'rgba(52, 152, 219, 0.8)';
+        cx.beginPath(); for(let i=0; i<canvas.width; i++) cx.lineTo(i, 45 + Math.sin(i*0.04 + Date.now()/100)*15); cx.stroke();
+        cx.strokeStyle = isLocked ? 'var(--gold)' : 'rgba(217, 83, 79, 0.8)';
+        cx.beginPath(); for(let i=0; i<canvas.width; i++) cx.lineTo(i, 95 + Math.sin(i*0.04*(fB/fA) + Date.now()/100)*15); cx.stroke();
+        requestAnimationFrame(draw);
+    }
+    canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight;
+    createNodes(); applyPhysics(); draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Seikilos Epitaph - Scholarly Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --google-blue: #1a73e8; --google-grey: #5f6368; --bg-color: #ffffff;
+    --surface-color: #f8f9fa; --border-color: #dadce0;
+    --google-red: #ea4335; --medieval-purple: #8e44ad; --gold: #f4b400;
+  }
+  body { font-family: 'Open Sans', sans-serif; margin: 0; padding: 0; background-color: var(--bg-color); color: #3c4043; display: flex; justify-content: center; overflow-x: hidden; }
+  #main-wrapper { width: 95%; max-width: 600px; padding: 15px; display: flex; flex-direction: column; gap: 12px; }
+  
+  .app-header { text-align: center; border-bottom: 2px solid var(--surface-color); padding-bottom: 10px; }
+  .app-header h1 { font-family: 'Roboto', sans-serif; font-weight: 300; font-size: 24px; color: var(--google-blue); margin: 0; }
+  
+  #staff-container { background: white; padding: 20px; border-radius: 8px; border: 1px solid var(--border-color); box-shadow: 0 1px 3px rgba(0,0,0,0.1); height: 160px; position: relative; }
+  canvas { width: 100%; height: 100%; display: block; }
+  
+  #lyric-box { text-align: center; min-height: 80px; padding: 15px; border-radius: 8px; background: var(--surface-color); border-left: 6px solid var(--gold); box-sizing: border-box; }
+  .eng { font-weight: 700; color: #1a1a1a; font-size: 16px; margin: 0; text-transform: uppercase; letter-spacing: 0.5px; }
+  .greek { color: var(--google-grey); font-size: 14px; margin: 5px 0 0 0; font-style: italic; }
+  .mode-text { color: var(--google-red); }
+
+  .keyboard-area { position: relative; margin-top: 10px; }
+  .keyboard { display: flex; gap: 4px; padding: 8px; background: #202124; border-radius: 8px; height: 110px; box-sizing: border-box; }
+  .key { 
+    flex: 1; border-radius: 4px; display: flex; align-items: center; justify-content: center; 
+    position: relative; font-weight: 700; color: white; font-size: 12px; 
+    transition: 0.1s; user-select: none; border-bottom: 4px solid rgba(0,0,0,0.2);
+  }
+  .key.active { filter: brightness(1.3); transform: translateY(2px); border-bottom-width: 1px; }
+  .kb-hint { 
+    position: absolute; top: 4px; right: 4px; font-size: 9px; 
+    opacity: 0.6; font-weight: 400; color: #fff; background: rgba(0,0,0,0.2); 
+    padding: 1px 3px; border-radius: 2px; 
+  }
+
+  .interval-row { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 5px; height: 20px; }
+  .gap-mark { text-align: center; font-size: 10px; font-weight: 900; color: var(--gold); display: none; }
+
+  .controls { display: flex; flex-direction: column; gap: 10px; background: white; padding: 15px; border-radius: 8px; border: 1px solid var(--border-color); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  
+  button, select, input { font-family: 'Roboto', sans-serif; font-weight: 600; font-size: 11px; padding: 10px; border-radius: 5px; border: 1px solid var(--border-color); cursor: pointer; }
+  .btn-play { background-color: var(--google-blue); color: white; border: none; flex: 2; }
+  .btn-util { background-color: var(--surface-color); color: var(--google-grey); }
+  #startBtn { display: block; margin: 80px auto; padding: 25px 50px; background: var(--google-blue); color: white; border-radius: 6px; font-size: 18px; border: none; cursor: pointer; }
+  
+  .re1 { background: #e74c3c; } .mi { background: #e67e22; } .fa { background: #f1c40f; } 
+  .sol { background: #2ecc71; } .la { background: #3498db; } .si { background: #9b59b6; } 
+  .do { background: #34495e; } .re2 { background: #ff69b4; }
+  
+  #recBtn.recording { background: var(--google-red); color: white; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: 0.5; } }
+</style>
+</head>
+<body>
+
+<div id="main-wrapper">
+  <div class="app-header"><h1>The Seikilos Epitaph</h1></div>
+  
+  <button id="startBtn" onclick="unlockAudio()">Initialize Ancient Tones</button>
+
+  <div id="main-ui" style="display:none; flex-direction: column; gap: 12px;">
+    <div id="staff-container"><canvas id="staff" width="550" height="160"></canvas></div>
+
+    <div id="lyric-box">
+      <p id="eng-text" class="eng mode-text">Phrygian Mode (D)</p>
+      <p id="greek-text" class="greek">Επιτάφιος του Σεικίλου</p>
+    </div>
+
+    <div class="keyboard-area">
+      <div class="interval-row">
+        <div class="gap-mark">TONE</div><div class="gap-mark">SEMI</div><div class="gap-mark">TONE</div>
+        <div class="gap-mark">TONE</div><div class="gap-mark">TONE</div><div class="gap-mark">SEMI</div><div class="gap-mark">TONE</div>
+      </div>
+      <div class="keyboard">
+        <div id="key-D" class="key re1" onmousedown="hStart('KeyD')">RE<div class="kb-hint">D</div></div>
+        <div id="key-F" class="key mi" onmousedown="hStart('KeyF')">MI<div class="kb-hint">F</div></div>
+        <div id="key-G" class="key fa" onmousedown="hStart('KeyG')">FA<div class="kb-hint">G</div></div>
+        <div id="key-H" class="key sol" onmousedown="hStart('KeyH')">SOL<div class="kb-hint">H</div></div>
+        <div id="key-J" class="key la" onmousedown="hStart('KeyJ')">LA<div class="kb-hint">J</div></div>
+        <div id="key-K" class="key si" onmousedown="hStart('KeyK')">SI<div class="kb-hint">K</div></div>
+        <div id="key-L" class="key do" onmousedown="hStart('KeyL')">DO<div class="kb-hint">L</div></div>
+        <div id="key-Semicolon" class="key re2" onmousedown="hStart('Semicolon')">RE'<div class="kb-hint">;</div></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="row">
+        <select id="voice" style="flex:1;">
+          <option value="harp">Concert Harp</option>
+          <option value="flute">Wooden Flute</option>
+          <option value="choir">Ancient Choir</option>
+        </select>
+        <button onclick="toggleIntervals()" class="btn-util">INTERVALS</button>
+        <button id="stopBtn" onclick="stopAll()" class="btn-util">RESET</button>
+      </div>
+      <div class="row">
+        <div style="flex:1; font-size: 9px; color: var(--google-grey);">VOL <input type="range" id="volSlide" min="0" max="1" step="0.1" value="0.5" style="width:100%;"></div>
+        <div style="flex:1; font-size: 9px; color: var(--google-grey);">TEMPO <input type="range" id="tempoSlide" min="0.5" max="2" step="0.1" value="1" style="width:100%;"></div>
+      </div>
+      <div class="row">
+        <button id="playBtn" class="btn-play" onclick="playSong()">► PLAY SEIKILOS</button>
+        <button id="recBtn" style="border:1px solid var(--google-red); color:var(--google-red);" onclick="toggleRecord()">● REC</button>
+        <button id="pbBtn" style="border:1px solid var(--google-blue); color:var(--google-blue);" onclick="playBack()" disabled>PLAYBACK</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let aCtx, masterG, activeN = {}, isAuto = false, tOuts = [], isRecording = false, recordData = [], recStartTime = 0;
+  const canvas = document.getElementById('staff'), ctx = canvas.getContext('2d');
+
+  const notes = {
+    'KeyD': { f: 293.66, n: 'D4', label: 'RE', c: '#e74c3c', id: 'key-D', x: 80 },
+    'KeyF': { f: 329.63, n: 'E4', label: 'MI', c: '#e67e22', id: 'key-F', x: 140 },
+    'KeyG': { f: 349.23, n: 'F4', label: 'FA', c: '#f1c40f', id: 'key-G', x: 200 },
+    'KeyH': { f: 392.00, n: 'G4', label: 'SOL', c: '#2ecc71', id: 'key-H', x: 260 },
+    'KeyJ': { f: 440.00, n: 'A4', label: 'LA', c: '#3498db', id: 'key-J', x: 320 },
+    'KeyK': { f: 493.88, n: 'B4', label: 'SI', c: '#9b59b6', id: 'key-K', x: 380 },
+    'KeyL': { f: 523.25, n: 'C5', label: 'DO', c: '#34495e', id: 'key-L', x: 440 },
+    'Semicolon': { f: 587.33, n: 'D5', label: 'RE', c: '#ff69b4', id: 'key-Semicolon', x: 500 }
+  };
+
+  function unlockAudio() {
+    aCtx = new (window.AudioContext || window.webkitAudioContext)();
+    masterG = aCtx.createGain(); masterG.connect(aCtx.destination);
+    document.getElementById('startBtn').style.display = 'none';
+    document.getElementById('main-ui').style.display = 'flex';
+    drawStaff(null);
+    window.addEventListener('mouseup', stopNoteForAll);
+  }
+
+  function drawStaff(code) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const startY = 30, spacing = 15;
+    ctx.strokeStyle = "#dadce0"; ctx.lineWidth = 1;
+    for (let i = 0; i < 5; i++) { 
+        ctx.beginPath(); ctx.moveTo(20, startY + i*spacing); ctx.lineTo(530, startY + i*spacing); ctx.stroke(); 
+    }
+    // G-Clef on 2nd Line (Hardcoded for Typography match)
+    ctx.fillStyle = "#3c4043"; ctx.font = "65px serif"; 
+    ctx.fillText("𝄞", 25, startY + 3*spacing + 10);
+
+    if (code && notes[code]) {
+      const n = notes[code];
+      const yMap = {'D4':97, 'E4':90, 'F4':82, 'G4':75, 'A4':67, 'B4':60, 'C5':52, 'D5':45};
+      let y = yMap[n.n];
+      ctx.fillStyle = n.c; ctx.beginPath(); ctx.ellipse(n.x, y, 10, 8, -0.3, 0, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = "white"; ctx.font = "bold 8px Roboto"; ctx.textAlign = "center"; ctx.fillText(n.label, n.x, y + 3);
+      if(n.n === 'D4') { ctx.strokeStyle="#3c4043"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(n.x-15,105); ctx.lineTo(n.x+15,105); ctx.stroke(); }
+    }
+  }
+
+  function hStart(code) { if(aCtx && !isAuto) playNote(code); }
+  function playNote(code, autoDur = 0) {
+    if(!notes[code] || activeN[code]) return;
+    masterG.gain.value = document.getElementById('volSlide').value;
+    const now = aCtx.currentTime, v = document.getElementById('voice').value;
+    const osc = aCtx.createOscillator(), g = aCtx.createGain();
+    if(v === 'harp') { osc.type = 'sine'; g.gain.setTargetAtTime(0.5, now, 0.005); g.gain.setTargetAtTime(0, now + 0.4, 0.2); }
+    else if(v === 'flute') { osc.type = 'triangle'; g.gain.linearRampToValueAtTime(0.3, now + 0.1); }
+    else { osc.type = 'sawtooth'; const f = aCtx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=800; osc.connect(f); f.connect(g); }
+    osc.connect(g); g.connect(masterG); osc.frequency.setValueAtTime(notes[code].f, now); osc.start();
+    activeN[code] = { osc, g, start: Date.now() };
+    document.getElementById(notes[code].id).classList.add('active'); drawStaff(code);
+    if(autoDur > 0) tOuts.push(setTimeout(() => stopNote(code), autoDur - 50));
+  }
+
+  function stopNote(code) {
+    if(activeN[code]) {
+      if(isRecording) recordData.push({ k: code, t: activeN[code].start - recStartTime, d: Date.now() - activeN[code].start });
+      activeN[code].g.gain.setTargetAtTime(0, aCtx.currentTime, 0.1); activeN[code].osc.stop(aCtx.currentTime + 0.2);
+      document.getElementById(notes[code].id).classList.remove('active'); delete activeN[code]; drawStaff(null);
+    }
+  }
+
+  function stopNoteForAll() { if(!isAuto) Object.keys(activeN).forEach(stopNote); }
+  function toggleIntervals() { const marks = document.querySelectorAll('.gap-mark'); const isShown = marks[0].style.display === 'block'; marks.forEach(m => m.style.display = isShown ? 'none' : 'block'); }
+  function toggleRecord() {
+    isRecording = !isRecording;
+    const btn = document.getElementById('recBtn');
+    btn.classList.toggle('recording');
+    btn.innerText = isRecording ? "■ STOP" : "● REC";
+    if(isRecording) { recordData = []; recStartTime = Date.now(); }
+    else document.getElementById('pbBtn').disabled = recordData.length === 0;
+  }
+
+  function playBack() {
+    if(isAuto || recordData.length === 0) return;
+    isAuto = true; const tMod = 1 / document.getElementById('tempoSlide').value;
+    recordData.forEach(item => { tOuts.push(setTimeout(() => playNote(item.k, item.d * tMod), item.t * tMod)); });
+    tOuts.push(setTimeout(() => isAuto = false, (recordData[recordData.length-1].t + recordData[recordData.length-1].d + 100) * tMod));
+  }
+
+  const sSong = [{k:'KeyH',l:500},{k:'Semicolon',l:1000},{k:'Semicolon',l:1500},{k:'KeyK',l:500},{k:'KeyL',l:500},{k:'Semicolon',l:500},{k:'KeyL',l:1500},{k:'KeyK',l:1000},{k:'KeyL',l:500},{k:'Semicolon',l:500},{k:'KeyL',l:500},{k:'KeyK',l:500},{k:'KeyJ',l:500},{k:'KeyH',l:1000},{k:'KeyJ',l:500},{k:'KeyG',l:1000},{k:'KeyH',l:500},{k:'KeyK',l:500},{k:'Semicolon',l:500},{k:'KeyL',l:500},{k:'KeyK',l:500},{k:'KeyL',l:500},{k:'KeyK',l:500},{k:'KeyH',l:1000},{k:'KeyJ',l:500},{k:'KeyG',l:1000},{k:'KeyH',l:500},{k:'KeyK',l:500},{k:'KeyJ',l:500},{k:'KeyL',l:500},{k:'Semicolon',l:500},{k:'KeyK',l:500},{k:'KeyH',l:500},{k:'KeyH',l:1000},{k:'KeyH',l:500},{k:'KeyF',l:500},{k:'KeyD',l:500}];
+  const sLyrics = [{t:0,g:"Ὅσον ζῇς φαίνου",e:"While you live, shine"},{t:3000,g:"μηδὲν ὅλως σὺ λυποῦ",e:"Have no grief at all"},{t:7500,g:"πρὸς ὀλίγον ἔστι τὸ ζῆν",e:"Life exists for a short while"},{t:12500,g:"τὸ τέλος ὁ χρόνος ἀπαιτεῖ",e:"And Time demands his due"}];
+
+  function playSong() {
+    if(isAuto) return; isAuto = true; let time = 0; const tMod = 1 / document.getElementById('tempoSlide').value;
+    document.getElementById('eng-text').classList.remove('mode-text');
+    sSong.forEach(n => { tOuts.push(setTimeout(() => playNote(n.k, n.l * tMod), time)); time += (n.l * tMod); });
+    sLyrics.forEach(l => { tOuts.push(setTimeout(() => { document.getElementById('greek-text').innerText = l.g; document.getElementById('eng-text').innerText = l.e; }, l.t * tMod)); });
+    tOuts.push(setTimeout(stopAll, time + 500));
+  }
+
+  function stopAll() { tOuts.forEach(clearTimeout); tOuts = []; Object.keys(activeN).forEach(stopNote); isAuto = false; document.getElementById('eng-text').innerText = "Phrygian mode in D"; document.getElementById('eng-text').classList.add('mode-text'); document.getElementById('greek-text').innerText = "Επιτάφιος του Σεικίλου"; }
+  window.addEventListener('keydown', e => { let k = e.code==='Semicolon'?'Semicolon':e.code; if(notes[k]) hStart(k); });
+  window.addEventListener('keyup', e => { let k = e.code==='Semicolon'?'Semicolon':e.code; if(notes[k] && !isAuto) stopNote(k); });
+</script>
+</body>
+</html>

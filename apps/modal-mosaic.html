@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>The Modal Mosaic - Final Polish</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --google-blue: #1a73e8; --google-grey: #5f6368; --bg-color: #ffffff;
+    --surface-color: #f8f9fa; --border-color: #dadce0;
+    --google-red: #ea4335; --medieval-purple: #8e44ad; --gold: #f4b400;
+  }
+  body { font-family: 'Open Sans', sans-serif; margin: 0; padding: 0; background-color: var(--bg-color); color: #3c4043; display: flex; justify-content: center; overflow-x: hidden; }
+  #main-wrapper { width: 95%; max-width: 800px; padding: 15px; display: flex; flex-direction: column; gap: 12px; }
+  .app-header { text-align: center; border-bottom: 2px solid var(--surface-color); padding-bottom: 10px; }
+  .app-header h1 { font-family: 'Roboto', sans-serif; font-weight: 300; font-size: 26px; color: var(--google-blue); margin: 0; }
+  
+  #staff-container { background: white; padding: 25px; border-radius: 8px; border: 1px solid var(--border-color); box-shadow: 0 1px 3px rgba(0,0,0,0.1); height: 210px; position: relative; }
+  canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+  
+  #info-box { width: 100%; min-height: 140px; padding: 18px; border-radius: 8px; background: var(--surface-color); border-left: 6px solid var(--google-blue); box-sizing: border-box; overflow-y: auto; }
+  .mode-title { font-family: 'Roboto', sans-serif; font-size: 18px; color: #1a1a1a; font-weight: 700; margin-bottom: 8px; }
+  .mode-desc { font-size: 13.5px; color: var(--google-grey); line-height: 1.6; font-style: italic; }
+  .wiki-link { font-size: 11px; color: var(--google-blue); margin-top: 12px; font-weight: bold; display: block; cursor: pointer; text-decoration: underline; }
+
+  .keyboard { display: flex; gap: 4px; padding: 10px; background: #202124; border-radius: 8px; height: 120px; box-sizing: border-box; }
+  .key { 
+    flex: 1; border-radius: 4px; display: flex; align-items: center; justify-content: center; 
+    position: relative; font-weight: 700; color: white; font-size: 12px; 
+    background-color: #5f6368; transition: 0.1s; user-select: none; border-bottom: 4px solid rgba(0,0,0,0.2);
+  }
+  .key.active { filter: brightness(1.3); transform: translateY(2px); border-bottom-width: 1px; }
+  .kb-hint { 
+    position: absolute; top: 4px; right: 4px; font-size: 9px; 
+    opacity: 0.6; font-weight: 400; color: #fff; background: rgba(0,0,0,0.2); 
+    padding: 1px 3px; border-radius: 2px; 
+  }
+
+  .interval-row { width: 100%; height: 26px; display: flex; position: relative; background: #f1f3f4; border-radius: 13px; margin: 5px 0; }
+  .golden-gap { position: absolute; font-weight: 900; color: var(--gold); font-size: 12px; transform: translateX(-50%); top: 5px; }
+
+  .controls { display: flex; flex-direction: column; gap: 10px; background: white; padding: 15px; border-radius: 8px; border: 1px solid var(--border-color); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  
+  button, select { font-family: 'Roboto', sans-serif; font-weight: 600; font-size: 11px; padding: 10px 14px; border-radius: 5px; border: 1px solid var(--border-color); cursor: pointer; }
+  .btn-primary { background-color: var(--google-blue); color: white; border: none; }
+  .btn-system { background-color: var(--medieval-purple); color: white; border: none; }
+  .btn-demo { background-color: var(--gold); color: #3c4043; border: none; }
+  #startBtn { display: block; margin: 100px auto; padding: 25px 60px; background: var(--google-blue); color: white; border-radius: 6px; font-size: 20px; border: none; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div id="main-wrapper">
+  <div class="app-header"><h1>The Modal Mosaic</h1></div>
+  <button id="startBtn" onclick="unlockAudio()">Launch Master Edition</button>
+  <div id="main-ui" style="display:none;">
+    <div id="staff-container"><canvas id="staff" width="750" height="210"></canvas></div>
+    <div id="info-box">
+        <div id="mode-display" class="mode-title">Harmonic Ready</div>
+        <div id="mode-comment" class="mode-desc">Welcome. The interface has been optimized for clear distinction between Solfège notation and control keys.</div>
+        <span class="wiki-link" onclick="openWiki()">🔗 Research Full Historical Archive</span>
+    </div>
+    <div class="interval-row" id="gap-row"></div>
+    <div class="keyboard" id="kb"></div>
+    <div class="controls">
+        <div class="row">
+          <button onclick="toggleStaff()" class="btn-primary">TETRA / PENTA</button>
+          <button id="systemBtn" onclick="toggleSystem()" class="btn-system">ANCIENT GREEK</button>
+          <select id="modeSelect" onchange="updateMode()" style="flex:1;"></select>
+          <button onclick="runDemo()" class="btn-demo">✧ PLAY SCALE</button>
+        </div>
+        <div class="row" style="background: var(--surface-color); padding: 10px; border-radius: 6px; justify-content: space-between;">
+          <input type="range" id="vol" min="0" max="1" step="0.1" value="0.4" onchange="updateVol()" style="flex:1;">
+          <button id="recBtn" onclick="toggleRecord()" style="border:2px solid var(--google-red); color:var(--google-red); margin-left:15px;">● REC</button>
+          <button id="pbBtn" onclick="playBack()" style="border:2px solid var(--google-blue); color:var(--google-blue);" disabled>► PLAYBACK</button>
+        </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let aCtx, masterG, activeN = {}, currentSystem = 'ancient', usePentagram = false, clefLine = 2, hoverLine = -1;
+  let isRec = false, recLog = [], recStart = 0;
+  const keyMap = {'a':0,'s':1,'d':2,'f':3,'g':4,'h':5,'j':6,'k':7,'l':8,'ñ':9,'t':10,'y':11,'u':12,'i':13,'o':14,'p':15};
+  const keyLabels = ['A','S','D','F','G','H','J','K','L','Ñ','T','Y','U','I','O','P'];
+  const notes = [{f:196.00,l:'SOL'},{f:220.00,l:'LA'},{f:246.94,l:'SI'},{f:261.63,l:'DO'},{f:293.66,l:'RE'},{f:329.63,l:'MI'},{f:349.23,l:'FA'},{f:392.00,l:'SOL'},{f:440.00,l:'LA'},{f:493.88,l:'SI'},{f:523.25,l:'DO'},{f:587.33,l:'RE\''},{f:659.25,l:'MI\''},{f:698.46,l:'FA\''},{f:783.99,l:'SOL\''},{f:880.00,l:'LA\''}];
+  const colorPalette = ["#e74c3c", "#e67e22", "#f1c40f", "#2ecc71", "#3498db", "#9b59b6", "#34495e", "#ff69b4"];
+  const database = {
+    ancient: [
+      {id:'mix',start:2,name:"Mixolydian (Greek)",wiki:"Mixolydian_mode",com:"Sappho's mode: Intense, mourning, and soulful."},
+      {id:'lyd',start:3,name:"Lydian (Greek)",wiki:"Lydian_mode",com:"Festive and gentle; once criticized for being 'too soft'."},
+      {id:'phr',start:4,name:"Phrygian (Greek)",wiki:"Phrygian_mode",com:"The Aulos scale: Religious fervor and divine ecstasy."},
+      {id:'dor',start:5,name:"Dorian (Greek)",wiki:"Dorian_mode",com:"The ethical foundation: Bravery and military discipline."}
+    ],
+    medieval: [
+      {id:'m1',start:4,name:"Mode I: Protus Authentic",wiki:"Dorian_mode",com:"Noble stability; the cornerstone of Gregorian Chant."},
+      {id:'m2',start:1,name:"Mode II: Protus Plagal",wiki:"Hypodorian_mode",com:"Somber and contemplative; a lower meditative range."},
+      {id:'m3',start:5,name:"Mode III: Deuterus Authentic",wiki:"Phrygian_mode",com:"Incisive and severe; conveying spiritual yearning."},
+      {id:'m4',start:2,name:"Mode IV: Deuterus Plagal",wiki:"Hypophrygian_mode",com:"Harmonious and sweet; ideal for calming the mind."},
+      {id:'m5',start:6,name:"Mode V: Tritus Authentic",wiki:"Lydian_mode",com:"Bright and celebratory; often used for festive hymns."},
+      {id:'m6',start:3,name:"Mode VI: Tritus Plagal",wiki:"Hypolydian_mode",com:"Compassionate and soft; associated with divine mercy."},
+      {id:'m7',start:7,name:"Mode VII: Tetrardus Authentic",wiki:"Mixolydian_mode",com:"Angelic and triumphant; used for resonant Alleluias."},
+      {id:'m8',start:4,name:"Mode VIII: Tetrardus Plagal",wiki:"Hypomixolydian_mode",com:"Perfectly balanced; combines stability with clarity."}
+    ]
+  };
+
+  const canvas = document.getElementById('staff'), ctx = canvas.getContext('2d');
+  function unlockAudio() { aCtx = new AudioContext(); masterG = aCtx.createGain(); masterG.gain.value = 0.4; masterG.connect(aCtx.destination); document.getElementById('startBtn').style.display='none'; document.getElementById('main-ui').style.display='block'; initUI(); }
+  function initUI() {
+    const kb = document.getElementById('kb'); kb.innerHTML = '';
+    notes.forEach((n, i) => { 
+      let d = document.createElement('div'); d.className = 'key'; d.id = `note-${i}`; 
+      d.innerHTML = `${n.l}<div class="kb-hint">${keyLabels[i]}</div>`; 
+      d.onmousedown = () => playNote(i); d.onmouseup = () => stopNote(i); kb.appendChild(d); 
+    });
+    window.onkeydown = (e) => { let idx = keyMap[e.key.toLowerCase()]; if(idx!==undefined) playNote(idx); }; 
+    window.onkeyup = (e) => { let idx = keyMap[e.key.toLowerCase()]; if(idx!==undefined) stopNote(idx); };
+    populateModes();
+  }
+  function toggleStaff() { usePentagram = !usePentagram; clefLine = 2; drawStaff(); }
+  function toggleSystem() { currentSystem = currentSystem === 'ancient' ? 'medieval' : 'ancient'; document.getElementById('systemBtn').innerText = currentSystem === 'ancient' ? 'ANCIENT GREEK' : 'MEDIEVAL CHURCH'; populateModes(); }
+  function populateModes() { const sel = document.getElementById('modeSelect'); sel.innerHTML = ''; database[currentSystem].forEach(m => { let opt = document.createElement('option'); opt.value = m.id; opt.innerText = m.name; sel.appendChild(opt); }); updateMode(); }
+  function updateMode() {
+    const mode = database[currentSystem].find(m => m.id === document.getElementById('modeSelect').value);
+    document.getElementById('mode-display').innerText = mode.name; document.getElementById('mode-comment').innerText = mode.com;
+    notes.forEach((_, i) => document.getElementById(`note-${i}`).style.backgroundColor = "#5f6368");
+    const gapRow = document.getElementById('gap-row'); gapRow.innerHTML = '';
+    for(let j=0; j<8; j++){
+      let idx = mode.start + j;
+      if(idx < notes.length) {
+        document.getElementById(`note-${idx}`).style.backgroundColor = colorPalette[j];
+        if(j < 7) { let nextIdx = mode.start + j + 1; let label = (notes[nextIdx].f / notes[idx].f > 1.1) ? "T" : "S"; let span = document.createElement('div'); span.className = 'golden-gap'; span.style.left = `${(idx * 6.25) + 3.125}%`; span.innerText = label; gapRow.appendChild(span); }
+      }
+    }
+    drawStaff();
+  }
+
+  canvas.onmousemove = (e) => { 
+    const rect = canvas.getBoundingClientRect(), y = e.clientY - rect.top; 
+    const line = Math.round((y - 55) / 20); 
+    if(usePentagram) { hoverLine = (line >= 1 && line <= 3) ? line : -1; } 
+    else { hoverLine = (line >= 0 && line <= 3) ? line : -1; } 
+    drawStaff(); 
+  };
+  canvas.onclick = () => { if(hoverLine !== -1) { clefLine = hoverLine; drawStaff(); } };
+
+  function drawStaff() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height); const startY = 55, spacing = 20, lines = usePentagram ? 5 : 4;
+    for(let i=0; i<lines; i++){ ctx.beginPath(); ctx.moveTo(50, startY + i*spacing); ctx.lineTo(700, startY + i*spacing); let isH = (i === hoverLine); ctx.strokeStyle = isH ? "#1a73e8" : (usePentagram ? "#dadce0" : "#8e44ad"); ctx.lineWidth = isH ? 3 : 1.5; ctx.stroke(); }
+    
+    let cx = 65; 
+    if(!usePentagram) {
+       let cy = startY + clefLine * spacing;
+       ctx.lineWidth = 6; ctx.strokeStyle = "#3c4043"; ctx.beginPath(); ctx.moveTo(cx, cy-18); ctx.lineTo(cx, cy+18); ctx.stroke();
+       ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx+12, cy-14); ctx.stroke(); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx+12, cy+14); ctx.stroke();
+       ctx.fillStyle = "#3c4043"; ctx.font = "bold 20px Roboto"; ctx.fillText("C", cx-28, cy+7); 
+    } else {
+       ctx.fillStyle = "#3c4043"; 
+       if(clefLine === 3) { // G-Clef Precise Alignment
+         ctx.font = "85px serif"; ctx.fillText("𝄞", cx-18, startY + 3*spacing + 8); 
+       } else if(clefLine === 1) { // F-Clef Precise Alignment
+         ctx.font = "75px serif"; ctx.fillText("𝄢", cx-15, startY + 1*spacing + 32); 
+       } else { // C-Clef Precise Alignment
+         ctx.font = "75px serif"; ctx.fillText("𝄡", cx-15, startY + 2*spacing + 28); 
+       }
+    }
+    Object.keys(activeN).forEach(idx => {
+      let i = parseInt(idx);
+      let pitchRef = (clefLine === 3) ? 7 : (clefLine === 1) ? -1 : 3;
+      let y = (startY + clefLine * spacing) - ((i - pitchRef) * (spacing/2));
+      const staffTop = startY, staffBot = startY + (lines-1)*spacing;
+      if (y < staffTop - 5 || y > staffBot + 5) {
+        let checkY = (y > staffBot) ? staffBot + spacing : staffTop - spacing; ctx.strokeStyle = "#3c4043"; ctx.lineWidth = 1.2;
+        while ((y > staffBot && checkY <= y + 5) || (y < staffTop && checkY >= y - 5)) { ctx.beginPath(); ctx.moveTo(130+i*36-18, checkY); ctx.lineTo(130+i*36+18, checkY); ctx.stroke(); checkY += (y > staffBot) ? spacing : -spacing; }
+      }
+      ctx.fillStyle = document.getElementById(`note-${i}`).style.backgroundColor; ctx.beginPath();
+      if(!usePentagram) ctx.fillRect(130+i*36-14, y-14, 28, 28); else ctx.ellipse(130+i*36, y, 13, 10, -0.2, 0, 2*Math.PI);
+      ctx.fill(); ctx.fillStyle = "white"; ctx.font = "bold 10px Roboto"; ctx.textAlign = "center"; ctx.fillText(notes[i].l, 130+i*36, y+4);
+    });
+  }
+  function runDemo() { const mode = database[currentSystem].find(m => m.id === document.getElementById('modeSelect').value); let scale = []; for(let j=0; j<8; j++) scale.push(mode.start + j); if(currentSystem === 'ancient') scale.reverse(); scale.forEach((nIdx, i) => { setTimeout(() => playNote(nIdx), i*500); setTimeout(() => stopNote(nIdx), i*500 + 400); }); }
+  function playNote(i) { if(activeN[i]) return; if(aCtx.state==='suspended') aCtx.resume(); const osc = aCtx.createOscillator(); const g = aCtx.createGain(); osc.type='sine'; g.gain.setValueAtTime(0.3, aCtx.currentTime); osc.frequency.value = notes[i].f; osc.connect(g); g.connect(masterG); osc.start(); activeN[i] = {osc, g, startT: Date.now()}; document.getElementById(`note-${i}`).classList.add('active'); drawStaff(); }
+  function stopNote(i) { if(activeN[i]) { if(isRec) recLog.push({i, t: activeN[i].startT - recStart, d: Date.now() - activeN[i].startT}); activeN[i].g.gain.setTargetAtTime(0, aCtx.currentTime, 0.03); activeN[i].osc.stop(aCtx.currentTime + 0.1); delete activeN[i]; document.getElementById(`note-${i}`).classList.remove('active'); drawStaff(); } }
+  function toggleRecord() { isRec = !isRec; document.getElementById('recBtn').innerText = isRec ? "■ STOP" : "● REC"; if(isRec) { recLog=[]; recStart=Date.now(); } else document.getElementById('pbBtn').disabled = false; }
+  function playBack() { recLog.forEach(evt => { setTimeout(() => playNote(evt.i), evt.t); setTimeout(() => stopNote(evt.i), evt.t + evt.d); }); }
+  function updateVol() { masterG.gain.value = document.getElementById('vol').value; }
+  function openWiki() { const m = database[currentSystem].find(m => m.id === document.getElementById('modeSelect').value); window.open(`https://en.wikipedia.org/wiki/${m.wiki}`, '_blank'); }
+</script>
+</body>
+</html>

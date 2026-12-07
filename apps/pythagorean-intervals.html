@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8">
+    <style>
+        :root {
+            --primary: #2c3e50; --accent: #d9534f; --bg: #fdfcfb;
+            --lab-blue: #1a2a3a; --gold: #d4af37; --fourth-blue: #3498db;
+        }
+        .app-container {
+            width: 100%; max-width: 850px; background: var(--bg);
+            border: 1px solid #e0e0e0; border-radius: 8px; padding: 25px;
+            font-family: 'Georgia', serif; display: flex; flex-direction: column;
+            gap: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); margin: 15px auto;
+            user-select: none;
+        }
+        .header {
+            display: grid; grid-template-columns: 1fr 140px 1fr; align-items: center;
+            border-bottom: 1px solid #eee; padding-bottom: 15px;
+        }
+        #recognition { color: var(--primary); font-weight: bold; font-size: 1.1rem; transition: all 0.3s; cursor: help; }
+        #seikilosQuote { font-size: 0.65rem; color: var(--gold); font-style: italic; opacity: 0; transition: 0.8s; height: 10px; margin-top: 4px; }
+        .ratio-readout { text-align: right; font-size: 1.1rem; color: var(--accent); font-style: italic; font-family: 'Georgia', serif; }
+
+        .fraction-lens { text-align: center; font-family: 'Georgia', serif; font-style: italic; font-weight: bold; color: var(--accent); font-size: 1.4rem; line-height: 1.1; }
+        .fraction-sub { font-size: 0.55rem; color: #95a5a6; font-style: normal; text-transform: uppercase; font-weight: normal; margin-bottom: 2px; }
+
+        .lane { position: relative; height: 95px; background: #fcfcfc; border-bottom: 1px solid #eee; cursor: crosshair; margin: 10px 0; display: flex; align-items: center; padding: 0 40px; }
+        .string { position: absolute; left: 40px; right: 40px; height: 2px; background: #444; z-index: 1; }
+        
+        .micro-btn {
+            position: absolute; width: 22px; height: 22px; border-radius: 50%;
+            border: 1px solid #ccc; background: white; color: #7f8c8d;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; cursor: pointer; z-index: 15; transition: 0.2s;
+            font-family: Arial, sans-serif; font-weight: bold;
+        }
+        .micro-btn:active { background: var(--accent); color: white; border-color: var(--accent); }
+        .m-left { left: 8px; }
+        .m-right { right: 8px; }
+
+        .node { position: absolute; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; z-index: 5; cursor: pointer; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid white; }
+        .label { font-size: 0.6rem; font-weight: bold; position: absolute; top: -35px; color: #95a5a6; }
+        .blue { background: var(--fourth-blue); }
+        .gold { background: var(--gold); }
+
+        .bridge { position: absolute; width: 3px; height: 105px; background: var(--accent); z-index: 10; pointer-events: none; }
+        .ctrls {
+            position: absolute; top: -78px; transform: translateX(-50%);
+            display: flex; flex-direction: column; align-items: center;
+            background: white; padding: 4px 10px; border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1); border: 1px solid #f0f0f0; z-index: 20;
+        }
+        .arrows { display: flex; align-items: center; gap: 8px; }
+        .btn-step { cursor: pointer; color: var(--accent); font-size: 1.3rem; font-weight: bold; padding: 0 8px; }
+        
+        .hz-val { font-size: 0.82rem; font-weight: bold; min-width: 105px; text-align: center; font-family: 'Courier New', monospace; }
+        .len-val { font-size: 0.65rem; color: #999; font-family: 'Courier New', monospace; }
+
+        .footer { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 10px; }
+        select { width: 100%; padding: 10px; font-family: 'Georgia', serif; font-weight: bold; border: 1px solid var(--primary); margin-bottom: 12px; cursor: pointer; }
+        .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        button { padding: 8px; cursor: pointer; border: 1px solid var(--primary); background: transparent; font-size: 0.65rem; text-transform: uppercase; font-weight: bold; }
+        button:hover { background: var(--primary); color: white; }
+        
+        .visualizer { background: var(--lab-blue); border-radius: 4px; height: 130px; overflow: hidden; position: relative; }
+        canvas { width: 100%; height: 100%; display: block; }
+        
+        .reg-nav { display: flex; align-items: center; gap: 5px; color: var(--gold); font-weight: bold; font-size: 1rem; }
+        .reg-nav span { cursor: pointer; padding: 0 4px; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <div>
+            <div id="recognition">The Genesis Lab</div>
+            <div id="seikilosQuote">"While you live, shine..."</div>
+        </div>
+        <div class="fraction-lens">
+            <div class="fraction-sub">Tuning Logic</div>
+            <span id="headerFraction">---</span>
+        </div>
+        <div class="ratio-readout" id="ratioRes">Ratio: 1.0</div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.75rem; color:#7f8c8d; text-transform:uppercase;">
+        <span>String A (Anchor)</span>
+        <div class="reg-nav">
+            <span onclick="shiftReg(-1)">▼</span>
+            <span style="font-size: 0.6rem;">OCTAVE</span>
+            <span onclick="shiftReg(1)">▲</span>
+        </div>
+    </div>
+    <div class="lane" id="laneA" onmousedown="drag(event, 'A')">
+        <div class="micro-btn m-left" onmousedown="event.stopPropagation(); startNudge('A', -1)" onmouseup="stopNudge()" onmouseleave="stopNudge()">-</div>
+        <div class="string"></div>
+        <div class="node" style="left: calc(40px + 25% * 0.91)" onmouseenter="playHarmonic(regs[curReg]/0.25)"><div class="label">1/4</div><div class="dot blue"></div></div>
+        <div class="node" style="left: calc(40px + 33.33% * 0.91)" onmouseenter="playHarmonic(regs[curReg]/0.3333333333)"><div class="label">1/3</div><div class="dot gold"></div></div>
+        <div class="node" style="left: calc(40px + 50% * 0.91)" onmouseenter="playHarmonic(regs[curReg]/0.5)"><div class="label">1/2</div><div class="dot blue"></div></div>
+        <div class="node" style="left: calc(40px + 66.66% * 0.91)" onmouseenter="playHarmonic((regs[curReg]/0.6666666667) * 2)"><div class="label">2/3</div><div class="dot gold"></div></div>
+        <div class="node" style="left: calc(40px + 75% * 0.91)" onmouseenter="playHarmonic((regs[curReg]/0.75) * 3)"><div class="label">3/4</div><div class="dot blue"></div></div>
+        <div class="bridge" id="brA" style="left: calc(40px + 100% * 0.91);"></div>
+        <div class="ctrls" id="uiA" style="left: calc(40px + 100% * 0.91);">
+            <div class="arrows"><span class="btn-step" onclick="event.stopPropagation(); move('A', -1)">◂</span><span class="hz-val" id="hzA">146.667 Hz</span><span class="btn-step" onclick="event.stopPropagation(); move('A', 1)">▸</span></div>
+            <div class="len-val" id="lenA">L: 1.00000</div>
+        </div>
+        <div class="micro-btn m-right" onmousedown="event.stopPropagation(); startNudge('A', 1)" onmouseup="stopNudge()" onmouseleave="stopNudge()">+</div>
+    </div>
+
+    <div style="font-size:0.75rem; color:#7f8c8d; text-transform:uppercase;">String B (Explorer)</div>
+    <div class="lane" id="laneB" onmousedown="drag(event, 'B')">
+        <div class="micro-btn m-left" onmousedown="event.stopPropagation(); startNudge('B', -1)" onmouseup="stopNudge()" onmouseleave="stopNudge()">-</div>
+        <div class="string"></div>
+        <div class="node" style="left: calc(40px + 25% * 0.91); opacity:0.6;" onmouseenter="playHarmonic(regs[curReg]/0.25)"><div class="label">1/4</div><div class="dot blue"></div></div>
+        <div class="node" style="left: calc(40px + 33.33% * 0.91); opacity:0.6;" onmouseenter="playHarmonic(regs[curReg]/0.3333333333)"><div class="label">1/3</div><div class="dot gold"></div></div>
+        <div class="node" style="left: calc(40px + 50% * 0.91); opacity:0.6;" onmouseenter="playHarmonic(regs[curReg]/0.5)"><div class="label">1/2</div><div class="dot blue"></div></div>
+        <div class="node" style="left: calc(40px + 66.66% * 0.91); opacity:0.6;" onmouseenter="playHarmonic((regs[curReg]/0.6666666667) * 2)"><div class="label">2/3</div><div class="dot gold"></div></div>
+        <div class="node" style="left: calc(40px + 75% * 0.91); opacity:0.6;" onmouseenter="playHarmonic((regs[curReg]/0.75) * 3)"><div class="label">3/4</div><div class="dot blue"></div></div>
+        
+        <div class="bridge" id="brB" style="left: calc(40px + 100% * 0.91);"></div>
+        <div class="ctrls" id="uiB" style="left: calc(40px + 100% * 0.91);">
+            <div class="arrows"><span class="btn-step" onclick="event.stopPropagation(); move('B', -1)">◂</span><span class="hz-val" id="hzB">146.667 Hz</span><span class="btn-step" onclick="event.stopPropagation(); move('B', 1)">▸</span></div>
+            <div class="len-val" id="lenB">L: 1.00000</div>
+        </div>
+        <div class="micro-btn m-right" onmousedown="event.stopPropagation(); startNudge('B', 1)" onmouseup="stopNudge()" onmouseleave="stopNudge()">+</div>
+    </div>
+
+    <div class="footer">
+        <div>
+            <select id="intSelect" onchange="refresh()">
+                <option value="0">--- FREE SLIDE ---</option>
+                <option value="2" data-frac="2/1">Octave (2/1)</option>
+                <option value="1.5" data-frac="3/2">Fifth (3/2)</option>
+                <option value="1.3333333333" data-frac="4/3">Fourth (4/3)</option>
+                <option value="1.125" data-frac="9/8" selected>Tone (9/8)</option>
+                <option value="1.0678710938" data-frac="2187/2048">Apotome (2187/2048)</option>
+                <option value="1.0534979424" data-frac="256/243">Limma (256/243)</option>
+            </select>
+            <div class="btn-grid">
+                <button onclick="rst('A')">Reset A</button><button onclick="rst('B')">Reset B</button>
+                <button onclick="playHarmonic(fA)">Play A</button><button onclick="playHarmonic(fB)">Play B</button>
+                <button style="grid-column:span 2" id="hold">Harmonic Union</button>
+            </div>
+        </div>
+        <div class="visualizer"><canvas id="canvas"></canvas></div>
+    </div>
+</div>
+
+<script>
+    const ctxA = new (window.AudioContext || window.webkitAudioContext)();
+    const baseD = 146.66666666666666; 
+    let regs = [baseD/2, baseD, baseD*2, baseD*4], curReg = 1;
+    let pA = 1.0, pB = 1.0, fA = baseD, fB = baseD, dragging = null, holdOsc = null, isLocked = false;
+    let nudgeInterval = null;
+
+    const DISCOVERY_MAP = [
+        { name: "Unison", val: 1.000000, frac: "1/1" },
+        { name: "Pythagorean Comma", val: 1.0136432647, frac: "531441/524288" },
+        { name: "Limma", val: 1.0534979424, frac: "256/243" },
+        { name: "Major Second (Tone)", val: 1.125000, frac: "9/8" },
+        { name: "Minor Third", val: 1.1851851852, frac: "32/27" },
+        { name: "Major Third", val: 1.2656250000, frac: "81/64" },
+        { name: "Perfect Fourth", val: 1.3333333333, frac: "4/3" },
+        { name: "Perfect Fifth", val: 1.5000000000, frac: "3/2" },
+        { name: "Minor Sixth", val: 1.5802469136, frac: "128/81" },
+        { name: "Major Sixth", val: 1.6875000000, frac: "27/16" },
+        { name: "Minor Seventh", val: 1.7777777778, frac: "16/9" },
+        { name: "Major Seventh", val: 1.8984375000, frac: "243/128" },
+        { name: "Perfect Octave", val: 2.0000000000, frac: "2/1" }
+    ];
+
+    function refresh() {
+        const sel = document.getElementById('intSelect');
+        const frac = sel.options[sel.selectedIndex].getAttribute('data-frac') || "Free";
+        document.getElementById('headerFraction').innerText = frac;
+        
+        // Accurate visual mapping for 40px padding
+        const mapPos = (p) => `calc(40px + ${p * 100}% - ${p * 80}px)`;
+        document.getElementById('brA').style.left = mapPos(pA);
+        document.getElementById('uiA').style.left = mapPos(pA);
+        document.getElementById('brB').style.left = mapPos(pB);
+        document.getElementById('uiB').style.left = mapPos(pB);
+        
+        fA = regs[curReg] / pA; fB = regs[curReg] / pB;
+        document.getElementById('hzA').innerText = fA.toFixed(3) + " Hz";
+        document.getElementById('hzB').innerText = fB.toFixed(3) + " Hz";
+        document.getElementById('lenA').innerText = "L: " + pA.toFixed(5);
+        document.getElementById('lenB').innerText = "L: " + pB.toFixed(5);
+        
+        let r = fB / fA; 
+        document.getElementById('ratioRes').innerText = "Ratio: " + r.toFixed(5);
+        
+        const rec = document.getElementById('recognition');
+        const quote = document.getElementById('seikilosQuote');
+        let found = DISCOVERY_MAP.find(m => Math.abs(r - m.val) < 0.0006);
+        
+        if (found) {
+            rec.innerText = "⭐ " + found.name;
+            rec.title = "Ancient Ratio: " + found.frac;
+            rec.style.color = "var(--gold)";
+            isLocked = true;
+            if(Math.abs(r - 1.5) < 0.0002 || Math.abs(r - 1.125) < 0.0002) quote.style.opacity = 1; else quote.style.opacity = 0;
+        } else {
+            rec.innerText = "The Genesis Lab";
+            rec.title = ""; rec.style.color = "var(--primary)";
+            quote.style.opacity = 0; isLocked = false;
+        }
+    }
+
+    // CONTINUOUS NUDGE LOGIC
+    function startNudge(t, d) {
+        if(nudgeInterval) clearInterval(nudgeInterval);
+        const nudgeAction = () => {
+            const step = 0.0001;
+            if(t === 'A') pA = Math.max(0.001, Math.min(1.0, pA + (d * step)));
+            else pB = Math.max(0.001, Math.min(1.0, pB + (d * step)));
+            refresh();
+        };
+        nudgeAction(); // Execute immediately
+        nudgeInterval = setInterval(nudgeAction, 50); // Then repeat every 50ms
+    }
+
+    function stopNudge() {
+        if(nudgeInterval) {
+            clearInterval(nudgeInterval);
+            nudgeInterval = null;
+        }
+    }
+
+    function move(t, d) {
+        const snapVal = parseFloat(document.getElementById('intSelect').value);
+        let currentPos = (t === 'A') ? pA : pB;
+        if (snapVal === 0) {
+            currentPos = (d === 1) ? currentPos + 0.0005 : currentPos - 0.0005;
+        } else {
+            currentPos = (d === 1) ? currentPos / snapVal : currentPos * snapVal;
+        }
+        currentPos = Math.max(0.001, Math.min(1.0, currentPos));
+        if (t === 'A') pA = currentPos; else pB = currentPos;
+        refresh();
+    }
+
+    function handleDrag(e) {
+        if(!dragging) return;
+        const rect = document.getElementById(`lane${dragging}`).getBoundingClientRect();
+        const innerWidth = rect.width - 80;
+        let v = (e.clientX - (rect.left + 40)) / innerWidth;
+        v = Math.max(0.001, Math.min(1.0, v));
+        const snapVal = parseFloat(document.getElementById('intSelect').value);
+        if(snapVal > 0) {
+            let n = Math.round(Math.log(v) / Math.log(1/snapVal));
+            v = Math.pow(1/snapVal, n);
+            if (v > 1.0) v = 1.0;
+        }
+        if(dragging === 'A') pA = v; else pB = v;
+        refresh();
+    }
+
+    function playHarmonic(f) {
+        if(ctxA.state === 'suspended') ctxA.resume();
+        const g = ctxA.createGain(); g.connect(ctxA.destination);
+        [1, 2, 3].forEach(h => {
+            const o = ctxA.createOscillator(); const og = ctxA.createGain();
+            o.frequency.value = f * h; og.gain.value = (1 / h) * 0.08;
+            o.connect(og); og.connect(g); o.start();
+            og.gain.exponentialRampToValueAtTime(0.0001, ctxA.currentTime + 0.8);
+            o.stop(ctxA.currentTime + 0.9);
+        });
+    }
+
+    function startHoldSound(f) {
+        if(holdOsc) stopHoldSound();
+        holdOsc = ctxA.createOscillator(); const g = ctxA.createGain();
+        holdOsc.frequency.value = f; g.gain.setValueAtTime(0.1, ctxA.currentTime);
+        holdOsc.connect(g); g.connect(ctxA.destination); holdOsc.start();
+    }
+    function stopHoldSound() { if(holdOsc) { holdOsc.stop(); holdOsc = null; } }
+    function drag(e, s) { 
+        if(e.target.classList.contains('micro-btn')) return;
+        dragging = s; if(ctxA.state === 'suspended') ctxA.resume(); handleDrag(e); 
+        startHoldSound(dragging === 'A' ? fA : fB); 
+        window.addEventListener('mousemove', handleDrag); 
+        window.addEventListener('mouseup', () => { dragging = null; stopHoldSound(); }, {once: true}); 
+    }
+    function shiftReg(dir) { curReg = Math.max(0, Math.min(regs.length-1, curReg + dir)); refresh(); }
+    function rst(t) { if(t === 'A') pA = 1.0; else pB = 1.0; refresh(); }
+
+    let activeUnion = [];
+    document.getElementById('hold').onmousedown = () => {
+        const g = ctxA.createGain(); g.gain.value = 0.06; g.connect(ctxA.destination);
+        [fA, fB].forEach(f => { [1, 2].forEach(h => {
+            const o = ctxA.createOscillator(); o.frequency.value = f * h;
+            o.connect(g); o.start(); activeUnion.push(o);
+        });});
+    };
+    window.addEventListener('mouseup', () => { activeUnion.forEach(o => o.stop()); activeUnion = []; });
+
+    const cvs = document.getElementById('canvas'); const cx = cvs.getContext('2d');
+    function resize() { cvs.width = cvs.clientWidth; cvs.height = cvs.clientHeight; }
+    window.addEventListener('resize', resize); resize();
+
+    function draw() {
+        cx.clearRect(0,0,cvs.width,cvs.height);
+        const clr = isLocked ? 'rgba(212, 175, 55, 1)' : 'rgba(212, 175, 55, 0.6)';
+        const thick = isLocked ? 2.5 : 1.2;
+        cx.fillStyle = clr; cx.font = 'bold 10px Georgia';
+        cx.fillText('STRING A', 10, 15); cx.fillText('STRING B', 10, 80);
+        cx.strokeStyle = clr; cx.lineWidth = thick;
+        cx.beginPath(); for(let x=0; x<cvs.width; x++) cx.lineTo(x, 40 + Math.sin(x*0.05 + Date.now()/150)*18); cx.stroke();
+        cx.beginPath(); for(let x=0; x<cvs.width; x++) cx.lineTo(x, 100 + Math.sin(x*0.05*(fB/fA) + Date.now()/150)*18); cx.stroke();
+        requestAnimationFrame(draw);
+    }
+    draw(); refresh();
+</script>
+</body>
+</html>

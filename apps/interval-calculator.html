@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratorio Geométrico: 35 Sonidos - When the Sound Becomes Music</title>
+    <style>
+        :root { --primary: #2c3e50; --gold: #d4af37; --bg: #fdfaf3; --accent: #e74c3c; }
+        body { font-family: 'Georgia', serif; background-color: #f0f0f0; padding: 20px; line-height: 1.6; }
+        .main-container { max-width: 1100px; margin: 0 auto; background: white; border-radius: 15px; box-shadow: 0 15px 35px rgba(0,0,0,0.2); overflow: hidden; border: 1px solid #ccc; }
+        .header { background: var(--primary); color: white; padding: 30px; text-align: center; border-bottom: 6px solid var(--gold); }
+        .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; padding: 25px; background: var(--bg); border-bottom: 2px solid #ddd; }
+        .control-group { background: #fff; padding: 20px; border-radius: 10px; border: 1px solid #e0e0e0; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        label { display: block; font-size: 0.8rem; font-weight: bold; color: #555; text-transform: uppercase; margin-bottom: 8px; letter-spacing: 1px; }
+        select, input { width: 100%; padding: 12px; border: 2px solid #eee; border-radius: 8px; font-size: 1rem; transition: all 0.3s; font-family: 'Courier New', monospace; }
+        select:focus, input:focus { border-color: var(--gold); outline: none; background: #fffde7; }
+        .table-wrapper { max-height: 700px; overflow-y: auto; }
+        table { width: 100%; border-collapse: collapse; background: white; }
+        thead { position: sticky; top: 0; background: #2c3e50; color: white; z-index: 10; }
+        th { padding: 18px; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 1px; border-right: 1px solid #34495e; }
+        td { padding: 12px 18px; border-bottom: 1px solid #eee; font-size: 0.95rem; }
+        .bold-row { font-weight: bold; border-left: 6px solid var(--gold); }
+        .mono { font-family: 'Courier New', monospace; font-weight: bold; color: #2c3e50; }
+        .pos-col { color: var(--accent); font-weight: bold; }
+        .footer-note { padding: 15px; font-size: 0.85rem; color: #7f8c8d; font-style: italic; background: #fff; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="main-container">
+    <div class="header">
+        <h1 id="ui-main-title">Cuando el Sonido se convierte en Música</h1>
+        <p id="ui-main-sub">Calculadora Universal de la Geometría del Sonido (35 Sonidos)</p>
+        <div style="margin-top: 15px;">
+            <select id="langSelect" onchange="renderTable()" style="width: auto; font-family: sans-serif; padding: 5px 15px;">
+                <option value="es">Español</option>
+                <option value="en">English</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label id="lbl-instr-title">1. Escala del Instrumento (Longitud)</label>
+            <select id="instrSelect" onchange="applyPreset()">
+                <optgroup label="Moderno">
+                    <option value="105">Contrabajo (105 cm)</option>
+                    <option value="70">Violonchelo (70 cm)</option>
+                    <option value="37.5">Viola (37.5 cm)</option>
+                    <option value="32.5">Violín (32.5 cm)</option>
+                </optgroup>
+                <optgroup label="Barroco / Antiguo">
+                    <option value="72">Viola da Gamba Bajo (72 cm)</option>
+                    <option value="60">Laúd Barroco (60 cm)</option>
+                    <option value="80">Tiorba (80 cm)</option>
+                </optgroup>
+                <optgroup label="Trastes / Eléctrico">
+                    <option value="86.36">Bajo Eléctrico (34" - 86.36 cm)</option>
+                    <option value="64.77">Guitarra Eléctrica (25.5" - 64.77 cm)</option>
+                    <option value="65">Guitarra Clásica (65 cm)</option>
+                </optgroup>
+            </select>
+            <div style="margin-top:15px;">
+                <label id="lbl-len-manual">Longitud Real a Calcular (cm)</label>
+                <input type="number" id="lenIn" value="105" step="0.01" oninput="renderTable()">
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label id="lbl-note-title">2. Nota de Referencia (A = 400-450 Hz)</label>
+            <select id="noteSelect" onchange="applyPreset()">
+                <optgroup label="Grave (Bass/Cello)">
+                    <option value="41.203">Mi (E1) - 41.20 Hz</option>
+                    <option value="55.00">La (A1) - 55.00 Hz</option>
+                    <option value="97.777">Sol (G2) Pitagórico - 97.77 Hz</option>
+                </optgroup>
+                <optgroup label="Medio (Viola/Cello)">
+                    <option value="65.406">Do (C2) - 65.40 Hz</option>
+                    <option value="195.555">Sol (G3) Viola Pitag. - 195.55 Hz</option>
+                    <option value="220.00">La (A3) - 220.00 Hz</option>
+                </optgroup>
+                <optgroup label="Agudo (Violín/Referencia)">
+                    <option value="195.555">Sol (G3) Violín Pitag. - 195.55 Hz</option>
+                    <option value="440.00">La (A4) Estándar - 440 Hz</option>
+                    <option value="415.00">La (A4) Barroco - 415 Hz</option>
+                </optgroup>
+            </select>
+            <div style="margin-top:15px;">
+                <label id="lbl-freq-manual">Frecuencia de Inicio (Hz)</label>
+                <input type="number" id="freqIn" value="41.203" step="0.0001" oninput="renderTable()">
+            </div>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        <table id="targetTable">
+            <thead>
+                <tr>
+                    <th id="th-int">Intervalo Pitagórico</th>
+                    <th>Factor (Proporción)</th>
+                    <th id="th-fq">Frecuencia (Hz)</th>
+                    <th id="th-pos">Posición del Dedo (cm)</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+    <div class="footer-note">
+        * Las frecuencias pitagóricas se calculan mediante quintas puras (3/2) desde la referencia central.
+    </div>
+</div>
+
+<script>
+    const ui = {
+        es: { 
+            title: "Cuando el Sonido se convierte en Música",
+            sub: "Calculadora Universal de la Geometría del Sonido (35 Sonidos)",
+            lblInstr: "1. Escala del Instrumento (Longitud)",
+            lblLen: "Longitud Real a Calcular (cm)",
+            lblNote: "2. Nota de Referencia (A = 400-450 Hz)",
+            lblFreq: "Frecuencia de Inicio (Hz)",
+            int: "Intervalo Pitagórico", fq: "Frecuencia (Hz)", pos: "Posición (cm)",
+            footer: "* Las frecuencias pitagóricas se calculan mediante quintas puras (3/2) desde la referencia central."
+        },
+        en: { 
+            title: "When the Sound Becomes Music",
+            sub: "Universal Sound Geometry Calculator (35 Sounds)",
+            lblInstr: "1. Instrument Scale (Length)",
+            lblLen: "Actual Length to Calculate (cm)",
+            lblNote: "2. Reference Note (A = 400-450 Hz)",
+            lblFreq: "Starting Frequency (Hz)",
+            int: "Pythagorean Interval", fq: "Frequency (Hz)", pos: "Position (cm)",
+            footer: "* Pythagorean frequencies are calculated using pure fifths (3/2) from the central reference."
+        }
+    };
+
+    const matrix35 = [
+        { es: "Segunda disminuida", en: "Diminished Second", f: 0.986540369, c: "#fffde7" },
+        { es: "DO (Fundamental)", en: "DO (Root)", f: 1.000000000, c: "#ffcdd2", b: true },
+        { es: "Comma Pitagórica", en: "Pythagorean Comma", f: 1.013643265, c: "#fffde7" },
+        { es: "Tercera subdisminuida", en: "Sub-diminished Third", f: 1.039318248, c: "#fff" },
+        { es: "2da menor Semitono Diatónico", en: "Minor 2nd Diatonic St", f: 1.053497942, c: "#fffde7" },
+        { es: "Semitono Cromático (Apotome)", en: "Chromatic St (Apotome)", f: 1.067871094, c: "#fffde7" },
+        { es: "Tercera disminuida", en: "Diminished Third", f: 1.109857915, c: "#fff" },
+        { es: "Segunda mayor (Tono)", en: "Major Second (Tone)", f: 1.125000000, c: "#fffde7", b: true },
+        { es: "Tono aumentado", en: "Augmented Tone", f: 1.140348673, c: "#fff" },
+        { es: "Cuarta subdisminuida", en: "Sub-diminished Fourth", f: 1.169233029, c: "#fff" },
+        { es: "Tercera menor", en: "Minor Third", f: 1.185185185, c: "#fff" },
+        { es: "Segunda aumentada", en: "Augmented Second", f: 1.201354980, c: "#fff" },
+        { es: "Cuarta disminuida", en: "Diminished Fourth", f: 1.248590154, c: "#fff" },
+        { es: "Tercera mayor (Ditono)", en: "Major Third (Ditone)", f: 1.265625000, c: "#e8f5e9", b: true },
+        { es: "Segunda super-aumentada", en: "Super-augmented Second", f: 1.282892257, c: "#fff" },
+        { es: "Quinta subdisminuida", en: "Sub-diminished Fifth", f: 1.315387158, c: "#fff" },
+        { es: "Cuarta Justa", en: "Perfect Fourth", f: 1.333333333, c: "#e3f2fd", b: true },
+        { es: "Tercera aumentada", en: "Augmented Third", f: 1.351524353, c: "#fff" },
+        { es: "Quinta disminuida", en: "Diminished Fifth", f: 1.404663923, c: "#fff" },
+        { es: "Cuarta aumentada (Tritono)", en: "Augmented Fourth (Tritone)", f: 1.423828125, c: "#fff" },
+        { es: "Tercera super-aumentada", en: "Super-augmented Third", f: 1.443253789, c: "#fff" },
+        { es: "Sexta disminuida", en: "Diminished Sixth", f: 1.479810553, c: "#fff" },
+        { es: "Quinta Justa", en: "Perfect Fifth", f: 1.500000000, c: "#fffde7", b: true },
+        { es: "Cuarta super-aumentada", en: "Super-augmented Fourth", f: 1.520464897, c: "#fff" },
+        { es: "Séptima subdisminuida", en: "Sub-diminished Seventh", f: 1.558977373, c: "#fff" },
+        { es: "Sexta menor", en: "Minor Sixth", f: 1.580246914, c: "#fff" },
+        { es: "Quinta aumentada", en: "Augmented Fifth", f: 1.601806641, c: "#fff" },
+        { es: "Septima disminuida", en: "Diminished Seventh", f: 1.664786872, c: "#fff" },
+        { es: "Sexta mayor", en: "Major Sixth", f: 1.687500000, c: "#fffde7", b: true },
+        { es: "Quinta super-aumentada", en: "Super-augmented Fifth", f: 1.708282305, c: "#fff" },
+        { es: "Octava subdisminuida", en: "Sub-diminished Octave", f: 1.753849544, c: "#fff" },
+        { es: "Séptima menor", en: "Minor Seventh", f: 1.777777778, c: "#fff" },
+        { es: "Sexta aumentada", en: "Augmented Sixth", f: 1.802032471, c: "#fff" },
+        { es: "Octava disminuida", en: "Diminished Octave", f: 1.872885231, c: "#fff" },
+        { es: "Séptima mayor", en: "Major Seventh", f: 1.898437500, c: "#ffcdd2", b: true },
+        { es: "Octava Justa", en: "Perfect Octave", f: 2.000000000, c: "#fffde7", b: true }
+    ];
+
+    function applyPreset() {
+        document.getElementById('lenIn').value = document.getElementById('instrSelect').value;
+        document.getElementById('freqIn').value = document.getElementById('noteSelect').value;
+        renderTable();
+    }
+
+    function renderTable() {
+        const lang = document.getElementById('langSelect').value;
+        const f0 = parseFloat(document.getElementById('freqIn').value) || 0;
+        const l0 = parseFloat(document.getElementById('lenIn').value) || 0;
+        
+        // Actualizar Títulos y Etiquetas dinámicamente
+        document.getElementById('ui-main-title').innerText = ui[lang].title;
+        document.getElementById('ui-main-sub').innerText = ui[lang].sub;
+        document.getElementById('lbl-instr-title').innerText = ui[lang].lblInstr;
+        document.getElementById('lbl-len-manual').innerText = ui[lang].lblLen;
+        document.getElementById('lbl-note-title').innerText = ui[lang].lblNote;
+        document.getElementById('lbl-freq-manual').innerText = ui[lang].lblFreq;
+        document.getElementById('th-int').innerText = ui[lang].int;
+        document.getElementById('th-fq').innerText = ui[lang].fq;
+        document.getElementById('th-pos').innerText = ui[lang].pos;
+        document.querySelector('.footer-note').innerText = ui[lang].footer;
+
+        const tbody = document.getElementById('tableBody');
+        tbody.innerHTML = '';
+
+        matrix35.forEach(row => {
+            const tr = document.createElement('tr');
+            tr.style.backgroundColor = row.c;
+            if (row.b) tr.className = 'bold-row';
+            
+            const freq = f0 * row.f;
+            const pos = l0 / row.f;
+            
+            tr.innerHTML = `
+                <td>${lang === 'es' ? row.es : row.en}</td>
+                <td class="mono">${row.f.toFixed(9)}</td>
+                <td class="mono">${freq.toFixed(4)}</td>
+                <td class="mono pos-col">${pos.toFixed(4)}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+    window.onload = applyPreset;
+</script>
+
+<script>window.addEventListener('load',function(){setTimeout(function(){var l=new URLSearchParams(location.search).get('lang');var s=document.getElementById('langSelect');if(l&&s){s.value=l;renderTable();}},50);});</script></body>
+</html>
